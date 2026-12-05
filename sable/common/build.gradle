@@ -1,0 +1,69 @@
+apply plugin: "maven-publish"
+
+architectury {
+    common(rootProject.enabled_platforms.split(","))
+}
+
+// Companion API artifact. The dev.ryanhcode.sable.companion package in this module IS upstream
+// sable-companion 1.6.0 (Java-17-adapted; API-identical — verified by full-file diff, only
+// List.getFirst() -> get(0)). The package is self-contained (no other sable imports) and common
+// compiles in NAMED mappings — matching upstream companion's `productionNamespace = "named"` — so a
+// filtered class jar published under upstream's coordinates lets the Aeronautics backport keep its
+// `compileOnly "dev.ryanhcode.sable-companion:sable-companion-common-<mc>:<ver>"` dependency as-is.
+tasks.register("companionJar", Jar) {
+    dependsOn compileJava
+    from(sourceSets.main.output) {
+        include "dev/ryanhcode/sable/companion/**"
+    }
+    archiveBaseName = "sable-companion-common-${rootProject.minecraft_version}"
+    archiveVersion = "1.6.0"
+    destinationDirectory = layout.buildDirectory.dir("libs-companion")
+}
+
+publishing {
+    publications {
+        mavenCompanion(MavenPublication) {
+            groupId = "dev.ryanhcode.sable-companion"
+            artifactId = "sable-companion-common-${rootProject.minecraft_version}"
+            version = "1.6.0"
+            artifact tasks.named("companionJar")
+        }
+    }
+    repositories {
+        mavenLocal()
+    }
+}
+
+loom {
+    accessWidenerPath = file("src/main/resources/sable.accesswidener")
+}
+
+dependencies {
+    // Common-проект компилируется против intermediary/mojmap без загрузчика.
+    // LZ4 — нужен Rapier3D (загрузка натива) и storage; MC поставляет его в рантайме, поэтому compileOnly.
+    compileOnly "org.lz4:lz4-java:1.8.0"
+
+    // Mixin + MixinExtras — для миксин-классов в common (предоставляются загрузчиком в рантайме).
+    compileOnly "org.spongepowered:mixin:0.8.5"
+    compileOnly "io.github.llamalad7:mixinextras-common:0.4.1"
+    // ASM — нужен mixin annotation processor'у (TraceClassVisitor и пр.) при компиляции common.
+    compileOnly "org.ow2.asm:asm:9.6"
+    compileOnly "org.ow2.asm:asm-util:9.6"
+    compileOnly "org.ow2.asm:asm-tree:9.6"
+    compileOnly "org.ow2.asm:asm-analysis:9.6"
+    compileOnly "org.ow2.asm:asm-commons:9.6"
+    annotationProcessor "org.ow2.asm:asm-util:9.6"
+    annotationProcessor "org.ow2.asm:asm-tree:9.6"
+    annotationProcessor "org.ow2.asm:asm-commons:9.6"
+    annotationProcessor "org.spongepowered:mixin:0.8.5"
+    // MixinExtras AP — БЕЗ него @WrapOperation/@WrapMethod @At-цели НЕ попадают в refmap
+    // и инжекторы молча не применяются в проде (SRG). Должен быть именно annotationProcessor,
+    // а не только compileOnly: Gradle грузит AP по META-INF/services только с AP-класспаса.
+    annotationProcessor "io.github.llamalad7:mixinextras-common:0.4.1"
+    annotationProcessor "com.google.code.gson:gson:2.10.1"
+    annotationProcessor "com.google.guava:guava:32.1.2-jre"
+
+    // Create/Flywheel/Registrate подключим, когда начнём переносить код, который их трогает (Фаза 1+).
+    // compileOnly "com.simibubi.create:create-${rootProject.minecraft_version}:${rootProject.create_version}:slim"
+    // compileOnly "dev.engine-room.flywheel:flywheel-forge-api-${rootProject.minecraft_version}:${rootProject.flywheel_version}"
+}

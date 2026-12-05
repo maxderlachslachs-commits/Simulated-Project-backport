@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:anvil",
+    {
+      "id": "minecraft:heavy_core",
+      "required": false
+    },
+    {
+      "id": "#forge:storage_blocks",
+      "required": false
+    },
+    "minecraft:dried_kelp_block",
+    "minecraft:hay_block"
+  ],
+  "remove": [
+    {
+      "id": "create:cardboard_block",
+      "required": false
+    },
+    "minecraft:copper_block",
+    "minecraft:slime_block",
+    "minecraft:bone_block"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.simulated_team.simulated.neoforge.mixin",
+  "refmap": "aeronautics-forge-forge-refmap.json",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "harvesters.BlockBreakingTileEntityMixin",
+    "harvesters.SableHarvesterMixin",
+    "harvesters.SableHarvesterTickerMixin",
+    "harvesters.SawTileEntityMixin",
+    "item_renderer.PhysicsStaffItemMixin",
+    "multiloader.CommonRedstoneBlockMixin",
+    "self_mixins.PlungerLauncherItemMixin"
+  ],
+  "client": [
+    "diagram.VisualizationManagerImplMixin",
+    "diagram.VisualManagerImplMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "_comment": "NOT registered (targets absent on Forge 1.20.1 / in the sable backport, see their in-file TODOs): tooltip_flag.ClientTooltipFlagMixin. REMOVED: self_mixins.DiagramEntityMixin/HoneyGlueEntityMixin — plain mixin methods are not SRG-remapped in production, so their getAddEntityPacket never overrode Entity#m_5654_; IEntityAdditionalSpawnData now lives on the entity classes directly."
+}

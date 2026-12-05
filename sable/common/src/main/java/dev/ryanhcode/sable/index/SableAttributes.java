@@ -1,0 +1,46 @@
+package dev.ryanhcode.sable.index;
+
+import com.google.common.collect.ImmutableMap;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.*;
+
+import java.util.Map;
+import java.util.Objects;
+
+public class SableAttributes {
+
+    public static final String PUNCH_STRENGTH_NAME = "player.sub_level_punch_strength";
+    public static final Attribute PUNCH_STRENGTH_ATTRIBUTE = new RangedAttribute("attribute.name." + PUNCH_STRENGTH_NAME, 1.0, -100.0, 100.0).setSyncable(true);
+
+    public static final String PUNCH_COOLDOWN_NAME = "player.sub_level_punch_cooldown";
+    public static final Attribute PUNCH_COOLDOWN_ATTRIBUTE = new RangedAttribute("attribute.name." + PUNCH_COOLDOWN_NAME, 0.0, 0, 10).setSyncable(true);
+
+    /**
+     * Assigned by loader-specific code
+     */
+    public static Attribute PUNCH_STRENGTH;
+    public static Attribute PUNCH_COOLDOWN;
+
+    public static void register() {
+
+        final AttributeSupplier supplier = DefaultAttributes.getSupplier(EntityType.PLAYER);
+
+        final Map<Attribute, AttributeInstance> additionalInstances = AttributeSupplier.builder().add(PUNCH_STRENGTH).add(PUNCH_COOLDOWN).build().instances;
+
+        // java was tweaking with generics
+        //noinspection unchecked,rawtypes
+        supplier.instances = (Map<Attribute, AttributeInstance>) (ImmutableMap) ImmutableMap.builder()
+                .putAll(supplier.instances)
+                .putAll(additionalInstances)
+                .buildKeepingLast();
+    }
+
+    public static int getPushCooldownTicks(final LivingEntity entity) {
+        // Guard: if PUNCH_COOLDOWN was never applied to the entity, treat it as the default (0) rather than
+        // NPE-ing (this method is on the paddle/punch server path — a null here crashed the world).
+        final AttributeInstance instance = entity.getAttribute(PUNCH_COOLDOWN);
+        return instance == null ? 0 : Mth.ceil(instance.getValue() * 20);
+    }
+}

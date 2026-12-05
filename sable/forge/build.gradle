@@ -1,0 +1,122 @@
+plugins {
+    id "com.github.johnrengelman.shadow" version "8.1.1"
+    id "maven-publish"
+}
+
+architectury {
+    platformSetupLoomIde()
+    forge()
+}
+
+loom {
+    accessWidenerPath = project(":common").loom.accessWidenerPath
+
+    forge {
+        convertAccessWideners = true
+        extraAccessWideners.add loom.accessWidenerPath.get().asFile.name
+        mixinConfig "sable.mixins.json"
+        mixinConfig "sable-forge.mixins.json"
+    }
+
+    runs {
+        configureEach {
+            // Отключаем ранний загрузочный экран FML — на некоторых AMD GL-драйверах он
+            // дедлочит загрузку на "Scanning mod candidates". К Sable отношения не имеет.
+            vmArg "-Dfml.earlyprogresswindow=false"
+        }
+    }
+}
+
+configurations {
+    common
+    shadowCommon
+    compileClasspath.extendsFrom common
+    runtimeClasspath.extendsFrom common
+    developmentForge.extendsFrom common
+}
+
+dependencies {
+    forge "net.minecraftforge:forge:${rootProject.minecraft_version}-${rootProject.forge_version}"
+    // MixinExtras встраиваем в jar (JarJar) — чтобы Sable был самодостаточным в реальном инстансе
+    // (нужен один файл). В dev-runClient на распаковке вис (AMD/EARLYDISPLAY), но в проде FML
+    // распаковывает JarJar штатно — так же, как для Create и любых других модов.
+    include "io.github.llamalad7:mixinextras-forge:${rootProject.mixinextras_version}"
+    implementation "io.github.llamalad7:mixinextras-forge:${rootProject.mixinextras_version}"
+    // 1.20.1: the -forge artifact only carries the service; the @WrapOperation annotations live in
+    // -common (same split as the common module and the aeronautics workspace). Forge-module mixins
+    // (e.g. interaction_distance) need it on the compile+AP classpath too.
+    compileOnly "io.github.llamalad7:mixinextras-common:${rootProject.mixinextras_version}"
+    annotationProcessor "io.github.llamalad7:mixinextras-common:${rootProject.mixinextras_version}"
+
+    // LZ4 — нужен Rapier3D для распаковки натива (.l4z) в рантайме; MC 1.20.1 его НЕ поставляет → встраиваем (JarJar).
+    include "org.lz4:lz4-java:1.8.0"
+    implementation "org.lz4:lz4-java:1.8.0"
+
+    common(project(path: ":common", configuration: "namedElements")) { transitive false }
+    shadowCommon(project(path: ":common", configuration: "transformProductionForge")) { transitive = false }
+
+    // Create stack (SRG jars — mod* configurations remap them to named for the dev classpath).
+    // compileOnly: at runtime the real Create jar (with jarjar'd Flywheel/Ponder/Registrate) sits in
+    // the instance mods folder; all compat mixins are gated on the mods being present.
+    modCompileOnly "com.simibubi.create:create-${rootProject.minecraft_version}:${rootProject.create_version}:slim"
+    modCompileOnly "net.createmod.ponder:Ponder-Forge-${rootProject.minecraft_version}:${rootProject.ponder_version}"
+    modCompileOnly "dev.engine-room.flywheel:flywheel-forge-api-${rootProject.minecraft_version}:${rootProject.flywheel_version}"
+    // 1.20.1: full flywheel jar so the Mixin AP can resolve impl/backend targets
+    // (VisualizationManagerImpl$RenderDispatcherImpl target string, BlockEntityStorage, LightStorage...)
+    modCompileOnly "dev.engine-room.flywheel:flywheel-forge-${rootProject.minecraft_version}:${rootProject.flywheel_version}"
+    modCompileOnly "com.tterrag.registrate:Registrate:${rootProject.registrate_version}"
+
+    // Embeddium — compile-only, and needed for exactly one reason: the Mixin annotation processor refuses
+    // to build a @Mixin whose target class it cannot resolve, even when the target is a plain string and the
+    // mixin is runtime-gated by SableForgeMixinPlugin. Only compatibility/embeddium/* references it.
+    //
+    // Vendored under sable/libs rather than pulled from a maven: Embeddium is not published to any of the
+    // repositories this project already declares (createmod / ithundxr / blamejared / central all 404 on
+    // org.embeddedt:embeddium-1.20.1). Nothing is compiled against its API — only the Mixin AP reads it —
+    // so a plain compileOnly file dependency is enough and needs no remapping.
+    compileOnly files("${rootProject.projectDir}/libs/embeddium-0.3.31+mc1.20.1.jar")
+
+    // Oculus — the Forge 1.20.1 Iris fork (modId "oculus", still ships
+    // net.irisshaders.iris.pipeline.programs.ExtendedShader). Vendored and compile-only for the same
+    // single reason as Embeddium above: the Mixin AP has to resolve the @Mixin target class.
+    // compatibility/oculus/ExtendedShaderMixin only declares @Shadow fields on it — no Oculus method
+    // is called, and its field names are not in the MC mapping set — so no remapping is needed and a
+    // plain file dependency is enough. The jar carries no net/minecraft, com/mojang or org/joml
+    // classes, so it cannot shadow the named MC classpath.
+    compileOnly files("${rootProject.projectDir}/libs/oculus-mc1.20.1-1.8.0.jar")
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("META-INF/mods.toml") {
+        expand "version": project.version
+    }
+}
+
+shadowJar {
+    exclude "fabric.mod.json"
+    configurations = [project.configurations.shadowCommon]
+    archiveClassifier = "dev-shadow"
+}
+
+remapJar {
+    inputFile.set shadowJar.archiveFile
+    dependsOn shadowJar
+    archiveClassifier = null
+}
+
+jar {
+    archiveClassifier = "dev"
+}
+
+publishing {
+    publications {
+        mavenForge(MavenPublication) {
+            artifactId = "${rootProject.archives_base_name}-forge-${rootProject.minecraft_version}"
+            from components.java
+        }
+    }
+    repositories {
+        mavenLocal()
+    }
+}

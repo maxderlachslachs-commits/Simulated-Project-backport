@@ -1,0 +1,130 @@
+# Forge 1.20.1 mod manifest for the Aeronautics "simulated" backport.
+# Derived from the upstream NeoForge template (simulated/neoforge/src/main/resources/META-INF/neoforge.mods.toml)
+# with the 1.21.1 gradle.properties metadata baked in. NeoForge's [[mixins]] blocks are dropped:
+# Forge 1.20.1 discovers mixin configs via the jar manifest (loom `mixinConfig "simulated.mixins.json"`).
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "Read attached LICENSE.md"
+
+[[mods]]
+modId = "simulated"
+version = "${version}"
+displayName = "Create Simulated (Forge 1.20.1 backport)"
+logoFile = "simulated.png"
+credits = ""
+authors = "Simulated Team"
+description = '''Expands Create with physics-based interactive contraptions. Typically included in an aeronautics-bundled JAR. Forge 1.20.1 backport build.'''
+
+[[dependencies.simulated]]
+    modId = "forge"
+    mandatory = true
+    versionRange = "[47,)"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.simulated]]
+    modId = "minecraft"
+    mandatory = true
+    versionRange = "[1.20.1,1.21)"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.simulated]]
+    modId = "create"
+    mandatory = true
+    versionRange = "[6.0.0,)"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.simulated]]
+    modId = "flywheel"
+    mandatory = true
+    versionRange = "[1.0.0,)"
+    ordering = "NONE"
+    side = "CLIENT"
+
+[[dependencies.simulated]]
+    modId = "sable"
+    mandatory = true
+    versionRange = "[2.0.0,3.0.0)"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[mods]]
+modId = "aeronautics"
+version = "${version}"
+displayName = "Create Aeronautics (Forge 1.20.1 backport)"
+credits = ""
+authors = "Aeronautics Team"
+description = '''Create Aeronautics: airships, levitation and flight on physics sub-levels. Forge 1.20.1 backport build.'''
+
+[[dependencies.aeronautics]]
+    modId = "forge"
+    mandatory = true
+    versionRange = "[47,)"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.aeronautics]]
+    modId = "minecraft"
+    mandatory = true
+    versionRange = "[1.20.1,1.21)"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.aeronautics]]
+    modId = "create"
+    mandatory = true
+    versionRange = "[6.0.0,)"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.aeronautics]]
+    modId = "simulated"
+    mandatory = true
+    versionRange = "[1.0,)"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.aeronautics]]
+    modId = "sable"
+    mandatory = true
+    versionRange = "[2.0.0,3.0.0)"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[mods]]
+modId = "offroad"
+version = "${version}"
+displayName = "Create Offroad (Forge 1.20.1 backport)"
+credits = ""
+authors = "Simulated Team"
+description = '''Create Offroad: wheels and ground vehicles on physics sub-levels. Forge 1.20.1 backport build.'''
+
+[[dependencies.offroad]]
+    modId = "forge"
+    mandatory = true
+    versionRange = "[47,)"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.offroad]]
+    modId = "minecraft"
+    mandatory = true
+    versionRange = "[1.20.1,1.21)"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.offroad]]
+    modId = "create"
+    mandatory = true
+    versionRange = "[6.0.0,)"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.offroad]]
+    modId = "simulated"
+    mandatory = true
+    versionRange = "[1.0,)"
+    ordering = "AFTER"
+    side = "BOTH"

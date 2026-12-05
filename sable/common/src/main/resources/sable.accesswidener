@@ -1,0 +1,75 @@
+accessWidener	v2	named
+
+# Расширения доступа к приватным полям/методам MC (из оригинального Sable accesswidener,
+# отобрано под текущую фазу серверного ядра). Будем добавлять по мере порта.
+
+# --- entity / chunk storage ---
+accessible field net/minecraft/server/level/ServerLevel entityManager Lnet/minecraft/world/level/entity/PersistentEntitySectionManager;
+accessible field net/minecraft/world/level/entity/PersistentEntitySectionManager sectionStorage Lnet/minecraft/world/level/entity/EntitySectionStorage;
+accessible field net/minecraft/world/entity/Entity levelCallback Lnet/minecraft/world/level/entity/EntityInLevelCallback;
+# BATCH4 (Create compat): AbstractContraptionEntityMixin @Overwrite saveWithoutId pokes passenger removalReason
+accessible field net/minecraft/world/entity/Entity removalReason Lnet/minecraft/world/entity/Entity$RemovalReason;
+accessible field net/minecraft/world/level/storage/DimensionDataStorage dataFolder Ljava/io/File;
+
+# --- chunk map / holder / level ---
+accessible field net/minecraft/server/level/ChunkMap updatingChunkMap Lit/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap;
+accessible field net/minecraft/server/level/ChunkMap modified Z
+accessible method net/minecraft/server/level/ChunkMap onFullChunkStatusChange (Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/server/level/FullChunkStatus;)V
+accessible class net/minecraft/server/level/ChunkMap$DistanceManager
+accessible field net/minecraft/server/level/ChunkMap visibleChunkMap Lit/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap;
+accessible method net/minecraft/server/level/ChunkMap getChunks ()Ljava/lang/Iterable;
+accessible method net/minecraft/server/level/ChunkMap scheduleUnload (JLnet/minecraft/server/level/ChunkHolder;)V
+accessible method net/minecraft/server/level/ChunkMap saveChunkIfNeeded (Lnet/minecraft/server/level/ChunkHolder;)Z
+accessible field net/minecraft/server/level/ChunkHolder fullChunkFuture Ljava/util/concurrent/CompletableFuture;
+accessible field net/minecraft/server/level/ChunkHolder tickingChunkFuture Ljava/util/concurrent/CompletableFuture;
+accessible field net/minecraft/server/level/ChunkHolder entityTickingChunkFuture Ljava/util/concurrent/CompletableFuture;
+accessible field net/minecraft/server/level/ChunkLevel ENTITY_TICKING_LEVEL I
+accessible field net/minecraft/server/level/ChunkLevel BLOCK_TICKING_LEVEL I
+
+# --- lighting ---
+accessible field net/minecraft/world/level/lighting/LevelLightEngine blockEngine Lnet/minecraft/world/level/lighting/LightEngine;
+accessible field net/minecraft/world/level/lighting/LevelLightEngine skyEngine Lnet/minecraft/world/level/lighting/LightEngine;
+
+# --- clip context ---
+accessible field net/minecraft/world/level/ClipContext block Lnet/minecraft/world/level/ClipContext$Block;
+accessible field net/minecraft/world/level/ClipContext fluid Lnet/minecraft/world/level/ClipContext$Fluid;
+accessible field net/minecraft/world/level/ClipContext collisionContext Lnet/minecraft/world/phys/shapes/CollisionContext;
+# 1.20.1 ClipContext public ctor takes an Entity (derives collisionContext); to copy a context
+# while preserving the resolved CollisionContext we rebuild + overwrite the (final) field.
+mutable field net/minecraft/world/level/ClipContext collisionContext Lnet/minecraft/world/phys/shapes/CollisionContext;
+
+# --- attributes ---
+accessible field net/minecraft/world/entity/ai/attributes/AttributeSupplier instances Ljava/util/Map;
+mutable field net/minecraft/world/entity/ai/attributes/AttributeSupplier instances Ljava/util/Map;
+
+# --- networking / chunk send ---
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl connection Lnet/minecraft/network/Connection;
+
+# --- dynamic directional shading (sub-level face shading re-derived in the chunk vertex shader) ---
+# Cache / AmbientOcclusionFace are package-private nested classes we mixin into; CACHE is the package-private
+# ThreadLocal the mixins read to carry the per-thread "on sub-level" flag through mesh baking.
+accessible class net/minecraft/client/renderer/block/ModelBlockRenderer$Cache
+accessible class net/minecraft/client/renderer/block/ModelBlockRenderer$AmbientOcclusionFace
+accessible field net/minecraft/client/renderer/block/ModelBlockRenderer CACHE Ljava/lang/ThreadLocal;
+
+# --- veil shim render bridge (foundry.veil.api.client.render.VeilRenderBridge returns a
+# vanilla ShaderStateShard as the stand-in for Veil's data-driven shader shards; the nested
+# class is protected in RenderStateShard on 1.20.1) ---
+accessible class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+
+# --- particles (sub-level particle mixins read/write another particle's motion directly) ---
+accessible field net/minecraft/client/particle/Particle xo D
+accessible field net/minecraft/client/particle/Particle yo D
+accessible field net/minecraft/client/particle/Particle zo D
+accessible field net/minecraft/client/particle/Particle x D
+accessible field net/minecraft/client/particle/Particle y D
+accessible field net/minecraft/client/particle/Particle z D
+accessible field net/minecraft/client/particle/Particle xd D
+accessible field net/minecraft/client/particle/Particle yd D
+accessible field net/minecraft/client/particle/Particle zd D
+
+# --- Physics Chunk Ticket Manager (добавлено апстримом в 2.0.5: принудительная подгрузка чанков плота) ---
+accessible method net/minecraft/server/level/Ticket <init> (Lnet/minecraft/server/level/TicketType;ILjava/lang/Object;)V
+accessible field net/minecraft/server/level/DistanceManager tickingTicketsTracker Lnet/minecraft/server/level/TickingTracker;
+accessible method net/minecraft/server/level/DistanceManager addTicket (JLnet/minecraft/server/level/Ticket;)V
+accessible method net/minecraft/server/level/DistanceManager removeTicket (JLnet/minecraft/server/level/Ticket;)V

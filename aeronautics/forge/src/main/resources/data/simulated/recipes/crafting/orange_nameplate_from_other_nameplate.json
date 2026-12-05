@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "tag": "forge:dyes/orange"
+    },
+    {
+      "tag": "simulated:nameplate_items"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "item": "simulated:orange_nameplate"
+  }
+}

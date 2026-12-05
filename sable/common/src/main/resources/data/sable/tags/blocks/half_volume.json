@@ -1,0 +1,127 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:slabs",
+    "#minecraft:stairs",
+    {
+      "id": "decorative_blocks:chain",
+      "required": false
+    },
+    {
+      "id": "#decorative_blocks:palisades",
+      "required": false
+    },
+    {
+      "id": "quark:feeding_trough",
+      "required": false
+    },
+    {
+      "id": "#quark:vertical_slabs",
+      "required": false
+    },
+    {
+      "id": "#quark:hedges",
+      "required": false
+    },
+    {
+      "id": "supplementaries:blackboard",
+      "required": false
+    },
+    {
+      "id": "supplementaries:jar",
+      "required": false
+    },
+    {
+      "id": "#storagedrawers:half_drawers",
+      "required": false
+    },
+    {
+      "id": "#another_furniture:seats",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_slab",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_slice",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_vertical_slice",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_corner_slice",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_slope",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_vertical_slope",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_slope_layer",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_stacked_half_layer",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_vertical_step",
+      "required": false
+    },
+    {
+      "id": "createdeco:andesite_catwalk_stairs",
+      "required": false
+    },
+    {
+      "id": "createdeco:brass_catwalk_stairs",
+      "required": false
+    },
+    {
+      "id": "createdeco:copper_catwalk_stairs",
+      "required": false
+    },
+    {
+      "id": "createdeco:industrial_iron_catwalk_stairs",
+      "required": false
+    },
+    {
+      "id": "createdeco:iron_catwalk_stairs",
+      "required": false
+    },
+    {
+      "id": "createdeco:zinc_catwalk_stairs",
+      "required": false
+    },
+    {
+      "id": "createdeco:andesite_support",
+      "required": false
+    },
+    {
+      "id": "createdeco:brass_support",
+      "required": false
+    },
+    {
+      "id": "createdeco:copper_support",
+      "required": false
+    },
+    {
+      "id": "createdeco:industrial_iron_support",
+      "required": false
+    },
+    {
+      "id": "createdeco:iron_support",
+      "required": false
+    },
+    {
+      "id": "createdeco:zinc_support",
+      "required": false
+    }
+  ]
+}

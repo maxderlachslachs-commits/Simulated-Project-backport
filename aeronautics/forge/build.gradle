@@ -1,0 +1,89 @@
+plugins {
+    id "maven-publish"
+}
+
+architectury {
+    platformSetupLoomIde()
+    forge()
+}
+
+loom {
+    accessWidenerPath = file("src/main/resources/simulated.accesswidener")
+
+    forge {
+        convertAccessWideners = true
+        extraAccessWideners.add loom.accessWidenerPath.get().asFile.name
+        mixinConfig "simulated.mixins.json"
+        mixinConfig "simulated-forge.mixins.json"
+        mixinConfig "aeronautics.mixins.json"
+        mixinConfig "aeronautics.neoforge.mixins.json"
+        mixinConfig "offroad.mixins.json"
+        mixinConfig "offroad.neoforge.mixins.json"
+    }
+
+    runs {
+        configureEach {
+            vmArg "-Dfml.earlyprogresswindow=false"
+        }
+    }
+}
+
+dependencies {
+    forge "net.minecraftforge:forge:${rootProject.minecraft_version}-${rootProject.forge_version}"
+
+    compileOnly "org.jspecify:jspecify:1.0.0"
+
+    include "io.github.llamalad7:mixinextras-forge:${rootProject.mixinextras_version}"
+    implementation "io.github.llamalad7:mixinextras-forge:${rootProject.mixinextras_version}"
+    // The -forge artifact is a service carrier; the annotations live in -common (same split as sable).
+    compileOnly "io.github.llamalad7:mixinextras-common:${rootProject.mixinextras_version}"
+    annotationProcessor "io.github.llamalad7:mixinextras-common:${rootProject.mixinextras_version}"
+
+    // Sable backport: the dev-shadow classifier is the NAMED-mapped full jar (incl. the foundry.veil
+    // shim), so a plain compileOnly puts Sable + Veil API on the named compile classpath. At runtime
+    // the real sable-forge jar sits in the instance mods folder alongside this mod.
+    compileOnly "dev.ryanhcode.sable:sable-forge-${rootProject.minecraft_version}:${rootProject.sable_version}:dev-shadow"
+    compileOnly "dev.ryanhcode.sable-companion:sable-companion-common-${rootProject.minecraft_version}:${rootProject.sable_companion_version}"
+
+    // Create stack (SRG jars — mod* configurations remap them to named for the dev classpath).
+    modCompileOnly "com.simibubi.create:create-${rootProject.minecraft_version}:${rootProject.create_version}:slim"
+    modCompileOnly "net.createmod.ponder:Ponder-Forge-${rootProject.minecraft_version}:${rootProject.ponder_version}"
+    modCompileOnly "dev.engine-room.flywheel:flywheel-forge-api-${rootProject.minecraft_version}:${rootProject.flywheel_version}"
+    // 1.20.1: full flywheel jar so the Mixin AP can resolve the impl string target in VisualizationManagerImplMixin
+    modCompileOnly "dev.engine-room.flywheel:flywheel-forge-${rootProject.minecraft_version}:${rootProject.flywheel_version}"
+    modCompileOnly "com.tterrag.registrate:Registrate:${rootProject.registrate_version}"
+
+    // Optional-mod compat (compile-only; every runtime touch is gated behind isLoaded("...") checks,
+    // none of these are added to mods.toml as mandatory deps).
+    // JEI 15 = the 1.20.1 line (upstream compiled against JEI 19 / 1.21.1). The fat -forge jar is
+    // used instead of the split -common-api/-forge-api jars: those overlap each other (duplicate
+    // mezz.jei.api package-info) which kills loom's mod remapper, and only the fat jar carries
+    // mezz.jei.library.* which the silence_jei mixin targets. transitive=false keeps the
+    // overlapping -common/-lib/-api satellites off the classpath for the same reason.
+    modCompileOnly("mezz.jei:jei-1.20.1-forge:${rootProject.jei_version}") { transitive = false }
+    // CC: Tweaked 1.116.x is the current 1.20.1 line (upstream used 1.115.1 on 1.21.1).
+    compileOnly "cc.tweaked:cc-tweaked-1.20.1-common-api:${rootProject.cc_tweaked_version}"
+    modCompileOnly "cc.tweaked:cc-tweaked-1.20.1-forge-api:${rootProject.cc_tweaked_version}"
+    // Compass mods (latest 1.20.1-forge builds on Modrinth; upstream used the 3.4.0 1.21.1 line).
+    modCompileOnly "maven.modrinth:natures-compass:${rootProject.natures_compass_version}"
+    modCompileOnly "maven.modrinth:explorers-compass:${rootProject.explorers_compass_version}"
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("META-INF/mods.toml") {
+        expand "version": project.version
+    }
+}
+
+publishing {
+    publications {
+        mavenForge(MavenPublication) {
+            artifactId = "${rootProject.archives_base_name}-forge-${rootProject.minecraft_version}"
+            from components.java
+        }
+    }
+    repositories {
+        mavenLocal()
+    }
+}

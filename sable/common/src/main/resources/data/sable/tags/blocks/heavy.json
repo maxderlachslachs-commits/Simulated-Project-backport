@@ -1,0 +1,43 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:blackstone",
+    "minecraft:basalt",
+    "minecraft:smooth_basalt",
+    "minecraft:polished_basalt",
+    "minecraft:obsidian",
+    "minecraft:crying_obsidian",
+    {
+      "id": "#forge:stone",
+      "required": false
+    },
+    {
+      "id": "#forge:cobblestone",
+      "required": false
+    },
+    {
+      "id": "createdeco:andesite_hull",
+      "required": false
+    },
+    {
+      "id": "createdeco:brass_hull",
+      "required": false
+    },
+    {
+      "id": "createdeco:copper_hull",
+      "required": false
+    },
+    {
+      "id": "createdeco:industrial_iron_hull",
+      "required": false
+    },
+    {
+      "id": "createdeco:iron_hull",
+      "required": false
+    },
+    {
+      "id": "createdeco:zinc_hull",
+      "required": false
+    }
+  ]
+}

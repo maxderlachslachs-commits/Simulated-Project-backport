@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:stone_slab",
+    "minecraft:cobblestone_slab",
+    "minecraft:mossy_cobblestone_slab",
+    "minecraft:granite_slab",
+    "minecraft:diorite_slab",
+    "minecraft:andesite_slab",
+    "minecraft:cobbled_deepslate_slab",
+    {
+      "id": "minecraft:tuff_slab",
+      "required": false
+    },
+    "minecraft:blackstone_slab"
+  ]
+}

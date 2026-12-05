@@ -1,0 +1,59 @@
+plugins {
+    id "architectury-plugin" version "${architectury_plugin_version}"
+    id "dev.architectury.loom" version "${architectury_loom_version}" apply false
+}
+
+architectury {
+    minecraft = project.minecraft_version
+}
+
+allprojects {
+    group = rootProject.maven_group
+    version = rootProject.mod_version
+}
+
+subprojects {
+    apply plugin: "dev.architectury.loom"
+    apply plugin: "architectury-plugin"
+
+    base {
+        archivesName = "${rootProject.archives_base_name}-${project.name}"
+    }
+
+    repositories {
+        maven { url = "https://repo.spongepowered.org/repository/maven-public/" } // Mixin
+        maven { url = "https://maven.createmod.net" }            // Create, Ponder, Flywheel
+        // Registrate only. These repositories are filtered to its group because the ithundxr mirror answers
+        // 502 Bad Gateway (not 404) for anything it does not hold, and Gradle aborts dependency resolution on
+        // a 5xx from ANY declared repository - so unfiltered it broke clean builds (dev.architectury:mixin-patched
+        // could not be listed), while cached machines never noticed. Three sources, so one going down is not fatal.
+        maven { url = "https://maven.tterrag.com";          content { includeGroup "com.tterrag.registrate" } }
+        maven { url = "https://modmaven.dev";               content { includeGroup "com.tterrag.registrate" } }
+        maven { url = "https://maven.ithundxr.dev/mirror";  content { includeGroup "com.tterrag.registrate" } }
+        maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/" } // ForgeConfigAPIPort
+        maven { url = "https://maven.blamejared.com/" }
+        mavenCentral()
+    }
+
+    loom {
+        silentMojangMappingsLicense()
+    }
+
+    dependencies {
+        minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+        mappings loom.layered {
+            officialMojangMappings()
+            parchment("org.parchmentmc.data:parchment-${rootProject.minecraft_version}:${rootProject.parchment_version}@zip")
+        }
+    }
+
+    java {
+        toolchain.languageVersion = JavaLanguageVersion.of(rootProject.java_version as int)
+        withSourcesJar()
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = "UTF-8"
+        options.release = rootProject.java_version as int
+    }
+}

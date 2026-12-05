@@ -1,0 +1,432 @@
+package dev.ryanhcode.sable.sublevel.render.vanilla;
+
+import com.mojang.blaze3d.shaders.Uniform;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import dev.ryanhcode.sable.companion.math.BoundingBox3i;
+import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
+import dev.ryanhcode.sable.companion.math.JOMLConversion;
+import dev.ryanhcode.sable.companion.math.Pose3dc;
+import dev.ryanhcode.sable.compatibility.SableIrisCompat;
+import dev.ryanhcode.sable.mixin.sublevel_render.RenderSectionAccessor;
+import dev.ryanhcode.sable.mixinterface.sublevel_render.vanilla.RenderSectionExtension;
+import dev.ryanhcode.sable.sublevel.ClientSubLevel;
+import dev.ryanhcode.sable.sublevel.render.SubLevelRenderData;
+import foundry.veil.api.compat.IrisCompat;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectList;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.PrioritizeChunkUpdates;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
+import net.minecraft.client.renderer.chunk.RenderRegionCache;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.util.profiling.ProfilerFiller;
+import org.joml.*;
+
+import java.util.Collection;
+import java.util.Set;
+
+/**
+ * Multi-block (chunked) sub-level render data — Phase-2 S2.
+ *
+ * <p>Backport of 1.21's {@code VanillaChunkedSubLevelRenderData} onto 1.20.1's
+ * {@code ChunkRenderDispatcher} / {@code RenderChunk} / {@code CompiledChunk}. It holds a grid of
+ * {@link ChunkRenderDispatcher.RenderChunk}, compiles them through the vanilla chunk dispatcher (which reads
+ * the sub-level's plot chunks via {@code RenderChunkRegionMixin}), and draws each compiled section per render
+ * layer with the chunk shader's {@code MODEL_VIEW_MATRIX} (= modelView·subLevelTransform, applied ONCE) and a
+ * per-section {@code ChunkOffset} uniform.</p>
+ *
+ * <p>API translations from 1.21: {@code SectionRenderDispatcher.RenderSection} -> {@code RenderChunk};
+ * {@code getCompiled()} -> {@code getCompiledChunk()}; {@code rebuildSectionSync} -> {@code rebuildChunkSync};
+ * {@code CompiledSection.EMPTY/.UNCOMPILED} -> {@code CompiledChunk.UNCOMPILED} (set via
+ * {@code RenderSectionExtension#sable$setCompiled}). The {@code RenderChunk} ctor is the qualified-inner form
+ * {@code dispatcher.new RenderChunk(index, originX, originY, originZ)} (4 ints; javap-confirmed).</p>
+ *
+ * <p>S2 scope: geometry only. The water-occlusion fog swap from the original is deferred (see
+ * {@code // TODO Phase2-S4}). The Iris model-matrix refresh IS ported — see the
+ * {@code IrisCompat.isLoaded()} guard below (upstream lines 328-331).</p>
+ */
+public class VanillaChunkedSubLevelRenderData implements SubLevelRenderData {
+
+    private static final Matrix4f TRANSFORM = new Matrix4f();
+    private static final Matrix4f MODEL_MATRIX = new Matrix4f();
+
+    private final Vector3d origin = new Vector3d();
+    /**
+     * The origin(minimum) of the render section grid
+     */
+    private final Vector3i chunkOrigin = new Vector3i();
+    /**
+     * The sub-level this renderer is for
+     */
+    private final ClientSubLevel subLevel;
+    /**
+     * The size of the render section grid
+     */
+    private final Vector3i size = new Vector3i();
+    /**
+     * All render sections this renderer stores
+     */
+    private final ObjectList<ChunkRenderDispatcher.RenderChunk> allRenderSections = new ObjectArrayList<>();
+    /**
+     * All dirty render sections this renderer stores
+     */
+    private final ObjectList<ChunkRenderDispatcher.RenderChunk> dirtyRenderSections = new ObjectArrayList<>();
+    /**
+     * Deferred re-mesh after a player edit. Client block-light propagation for a plot chunk settles a tick or
+     * two AFTER the block change re-meshes the section, and plot chunks do not receive a client light-update
+     * packet to re-mesh again (the plot's plain LevelLightEngine never notifies its chunk holder). So without
+     * this, placing a light source on a sub-level leaves neighbouring blocks dark until an unrelated re-edit.
+     * We re-queue an edited section for a short window of compile cycles so the settled light gets baked in.
+     * Maps section -> remaining compile cycles to re-dirty.
+     */
+    private final it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<ChunkRenderDispatcher.RenderChunk> relightRedirty = new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<>();
+    /**
+     * The grid of render sections
+     */
+    private ChunkRenderDispatcher.RenderChunk[] renderSections = null;
+    /**
+     * The chunk render dispatcher to build sections through
+     */
+    private final ChunkRenderDispatcher sectionRenderDispatcher;
+
+    /**
+     * Creates a new renderer for the given sub-level
+     *
+     * @param subLevel the sub-level to render
+     */
+    public VanillaChunkedSubLevelRenderData(final ClientSubLevel subLevel, final ChunkRenderDispatcher sectionRenderDispatcher) {
+        this.subLevel = subLevel;
+        this.sectionRenderDispatcher = sectionRenderDispatcher;
+        this.resize();
+    }
+
+    /**
+     * Gets a section in global section coordinates
+     */
+    private static ChunkRenderDispatcher.RenderChunk getSection(final ChunkRenderDispatcher.RenderChunk[] sections, final Vector3i size, final Vector3i origin, final int x, final int y, final int z) {
+        final int relX = (x - origin.x());
+        final int relY = (y - origin.y());
+        final int relZ = (z - origin.z());
+
+        if (relX < 0 || relY < 0 || relZ < 0) {
+            return null;
+        }
+
+        if (relX >= size.x() || relY >= size.y() || relZ >= size.z()) {
+            return null;
+        }
+
+        return sections[relX + relY * size.x() + relZ * size.x() * size.y()];
+    }
+
+    /**
+     * Gets an index in the render section grid from a global position
+     */
+    private int getIndex(final int x, final int y, final int z) {
+        return (x - this.chunkOrigin.x()) + (y - this.chunkOrigin.y()) * this.size.x() + (z - this.chunkOrigin.z()) * this.size.x() * this.size.y();
+    }
+
+    /**
+     * Checks if a global section coordinate is in bounds
+     */
+    private boolean inBounds(final int x, final int y, final int z) {
+        final int localX = x - this.chunkOrigin.x();
+        final int localY = y - this.chunkOrigin.y();
+        final int localZ = z - this.chunkOrigin.z();
+        return localX >= 0 && localY >= 0 && localZ >= 0 &&
+                localX < this.size.x() && localY < this.size.y() && localZ < this.size.z();
+    }
+
+    public void resize() {
+        final ChunkRenderDispatcher.RenderChunk[] oldRenderSections = this.renderSections;
+        final Collection<ChunkRenderDispatcher.RenderChunk> oldRenderSectionsList = new ObjectArrayList<>(this.allRenderSections);
+
+        this.renderSections = null;
+        this.allRenderSections.clear();
+        this.dirtyRenderSections.clear();
+        this.relightRedirty.clear();
+
+        final BoundingBox3ic bounds = this.subLevel.getPlot().getBoundingBox();
+
+        if (bounds != null && !bounds.equals(BoundingBox3i.EMPTY) && bounds.volume() > 0.0) {
+            final Vector3i minChunkPos = new Vector3i(bounds.minX() >> 4, bounds.minY() >> 4, bounds.minZ() >> 4);
+            final Vector3i maxChunkPos = new Vector3i(bounds.maxX() >> 4, bounds.maxY() >> 4, bounds.maxZ() >> 4);
+
+            final Vector3i oldSize = new Vector3i(this.size);
+            final Vector3i oldOrigin = new Vector3i(this.chunkOrigin);
+
+            this.size.set(maxChunkPos.x() - minChunkPos.x() + 1, maxChunkPos.y() - minChunkPos.y() + 1, maxChunkPos.z() - minChunkPos.z() + 1);
+            this.chunkOrigin.set(minChunkPos);
+            this.origin.set(minChunkPos.x() << 4, minChunkPos.y() << 4, minChunkPos.z() << 4);
+
+            this.renderSections = new ChunkRenderDispatcher.RenderChunk[this.size.x() * this.size.y() * this.size.z()];
+
+            for (int x = minChunkPos.x(); x <= maxChunkPos.x(); x++) {
+                for (int y = minChunkPos.y(); y <= maxChunkPos.y(); y++) {
+                    for (int z = minChunkPos.z(); z <= maxChunkPos.z(); z++) {
+                        final ChunkRenderDispatcher.RenderChunk oldSection = getSection(oldRenderSections, oldSize, oldOrigin, x, y, z);
+                        final ChunkRenderDispatcher.RenderChunk newSection;
+
+                        if (oldRenderSections != null && oldSection != null) {
+                            newSection = oldSection;
+                        } else {
+                            // 1.20.1 RenderChunk ctor (qualified inner): new RenderChunk(index, originX, originY, originZ).
+                            // index = -1 matches the upstream RenderSection(-1, x<<4, y<<4, z<<4).
+                            newSection = this.sectionRenderDispatcher.new RenderChunk(-1, x << 4, y << 4, z << 4);
+                            ((RenderSectionExtension) newSection).sable$addDirtyListener(this.dirtyRenderSections::add);
+                        }
+
+                        if (newSection.isDirty()) {
+                            this.dirtyRenderSections.add(newSection);
+                        }
+                        this.renderSections[this.getIndex(x, y, z)] = newSection;
+                        this.allRenderSections.add(newSection);
+                    }
+                }
+            }
+
+            // free old chunks
+            if (oldRenderSections != null) {
+                for (final ChunkRenderDispatcher.RenderChunk oldSection : oldRenderSectionsList) {
+                    // if not in bounds
+                    final SectionPos oldSectionPos = SectionPos.of(oldSection.getOrigin());
+                    if (oldSectionPos.getX() < minChunkPos.x() || oldSectionPos.getX() > maxChunkPos.x() ||
+                            oldSectionPos.getY() < minChunkPos.y() || oldSectionPos.getY() > maxChunkPos.y() ||
+                            oldSectionPos.getZ() < minChunkPos.z() || oldSectionPos.getZ() > maxChunkPos.z()) {
+
+                        oldSection.releaseBuffers();
+                        ((RenderSectionAccessor) oldSection).sable$updateGlobalBlockEntities(Set.of());
+                        ((RenderSectionExtension) oldSection).sable$setCompiled(ChunkRenderDispatcher.CompiledChunk.UNCOMPILED);
+                    }
+                }
+            }
+        }
+    }
+
+    @Override
+    public void rebuild() {
+        for (final ChunkRenderDispatcher.RenderChunk renderSection : this.allRenderSections) {
+            renderSection.setDirty(true);
+            ((RenderSectionAccessor) renderSection).getGlobalBlockEntities().clear();
+        }
+    }
+
+    @Override
+    public void compileSections(final PrioritizeChunkUpdates chunkUpdates, final RenderRegionCache renderRegionCache, final Camera camera) {
+        // Deferred re-light re-mesh: re-queue recently player-edited sections so a re-mesh picks up the
+        // block-light that finishes propagating a few frames after the edit (see relightRedirty). Done before
+        // the empty check so a section can re-mesh even when nothing else is dirty this frame.
+        if (!this.relightRedirty.isEmpty()) {
+            final var iterator = this.relightRedirty.object2IntEntrySet().iterator();
+            while (iterator.hasNext()) {
+                final var entry = iterator.next();
+                entry.getKey().setDirty(false);
+                final int remaining = entry.getIntValue() - 1;
+                if (remaining <= 0) {
+                    iterator.remove();
+                } else {
+                    entry.setValue(remaining);
+                }
+            }
+        }
+
+        if (this.dirtyRenderSections.isEmpty()) {
+            return;
+        }
+
+        final ProfilerFiller profiler = Minecraft.getInstance().getProfiler();
+        final Vector3d cameraPos = JOMLConversion.atCenterOf(camera.getBlockPosition()).sub(8, 8, 8);
+        this.subLevel.logicalPose().transformPositionInverse(cameraPos);
+
+        for (final ChunkRenderDispatcher.RenderChunk renderSection : this.dirtyRenderSections) {
+            ((RenderSectionExtension) renderSection).sable$setListening(false);
+
+            boolean buildSync = false;
+            if (chunkUpdates == PrioritizeChunkUpdates.NEARBY) {
+                final BlockPos origin = renderSection.getOrigin();
+                buildSync = cameraPos.distanceSquared(origin.getX(), origin.getY(), origin.getZ()) < 768.0 || renderSection.isDirtyFromPlayer();
+            } else if (chunkUpdates == PrioritizeChunkUpdates.PLAYER_AFFECTED) {
+                buildSync = renderSection.isDirtyFromPlayer();
+            }
+
+            if (buildSync) {
+                profiler.push("sublevel_build_near_sync");
+                this.sectionRenderDispatcher.rebuildChunkSync(renderSection, renderRegionCache);
+                profiler.pop();
+            } else {
+                profiler.push("sublevel_schedule_async_compile");
+                renderSection.rebuildChunkAsync(this.sectionRenderDispatcher, renderRegionCache);
+                profiler.pop();
+            }
+
+            renderSection.setNotDirty();
+            ((RenderSectionExtension) renderSection).sable$setListening(true);
+        }
+        this.dirtyRenderSections.clear();
+    }
+
+    @Override
+    public int getVisibleSectionCount() {
+        return this.allRenderSections.size();
+    }
+
+    @Override
+    public ClientSubLevel getSubLevel() {
+        return this.subLevel;
+    }
+
+    @Override
+    public boolean isSectionCompiled(final int x, final int y, final int z) {
+        if (this.renderSections == null) {
+            return false;
+        }
+
+        if (!this.inBounds(x, y, z)) {
+            return true;
+        }
+
+        final int index = this.getIndex(x, y, z);
+        return index >= 0 && index < this.renderSections.length && this.renderSections[index].compiled.get() != ChunkRenderDispatcher.CompiledChunk.UNCOMPILED;
+    }
+
+    @Override
+    public void setDirty(final int x, final int y, final int z, final boolean playerChanged) {
+        if (this.renderSections == null) {
+            return;
+        }
+
+        if (!this.inBounds(x, y, z)) {
+            return;
+        }
+
+        final int index = this.getIndex(x, y, z);
+        if (index >= 0 && index < this.renderSections.length) {
+            final ChunkRenderDispatcher.RenderChunk section = this.renderSections[index];
+            section.setDirty(playerChanged);
+
+            // A player edit changes block light that finishes propagating on the client a few frames later;
+            // schedule this section (and its face neighbours, where block light spills across a section
+            // boundary) to re-mesh over a short window so the settled light is baked in. Light-only re-dirties
+            // (playerChanged == false) do not register, so this cannot loop.
+            if (playerChanged) {
+                this.relightRedirty.put(section, 6);
+                this.scheduleRelight(x + 1, y, z);
+                this.scheduleRelight(x - 1, y, z);
+                this.scheduleRelight(x, y + 1, z);
+                this.scheduleRelight(x, y - 1, z);
+                this.scheduleRelight(x, y, z + 1);
+                this.scheduleRelight(x, y, z - 1);
+            }
+        }
+    }
+
+    private void scheduleRelight(final int x, final int y, final int z) {
+        if (!this.inBounds(x, y, z)) {
+            return;
+        }
+        final int index = this.getIndex(x, y, z);
+        if (index >= 0 && index < this.renderSections.length) {
+            this.relightRedirty.put(this.renderSections[index], 6);
+        }
+    }
+
+    /**
+     * @return all render sections this renderer stores
+     */
+    public ObjectList<ChunkRenderDispatcher.RenderChunk> allRenderSections() {
+        return this.allRenderSections;
+    }
+
+    public void renderChunkedSubLevel(final RenderType layer, final ShaderInstance shader, final Matrix4f modelView, final double camX, final double camY, final double camZ) {
+        final Pose3dc renderPose = this.subLevel.renderPose();
+        final Vector3d renderPos = new Vector3d(renderPose.position());
+        final Quaterniondc renderRot = renderPose.orientation();
+        final Vector3d renderCOR = renderRot.transform(new Vector3d(renderPose.rotationPoint()).sub(this.origin));
+
+        // TODO Phase2-S4: water-occlusion fog swap (shader.FOG_COLOR override when the camera is inside an
+        // occluding region of this sub-level) is deferred — S2 is geometry only.
+
+        final Uniform sableSkyLightScale = shader.getUniform("SableSkyLightScale");
+        if (sableSkyLightScale != null) {
+            final int skyLight = this.subLevel.getLatestSkyLightScale();
+            sableSkyLightScale.set(skyLight / 15.0f);
+            sableSkyLightScale.upload();
+        }
+
+        renderPos.sub(renderCOR);
+
+        final Matrix4f transform = TRANSFORM.identity();
+
+        // convert the camera pos to local to the origin / rotated
+        final Vector3d fogOffset = new Vector3d(camX, camY, camZ).sub(renderPos).mul(-1.0);
+
+        transform.translate((float) (renderPos.x() - camX - fogOffset.x), (float) (renderPos.y() - camY - fogOffset.y), (float) (renderPos.z() - camZ - fogOffset.z));
+        transform.rotate(new Quaternionf(renderRot));
+
+        // MODEL_VIEW_MATRIX = modelView (camera rotation) * subLevelTransform, applied ONCE on the shader.
+        // The chunk geometry stays in chunk-local space (positioned by ChunkOffset below); the camera
+        // rotation lives only here. This is the S1 lesson: do not bake modelView into vertices too.
+        if (shader.MODEL_VIEW_MATRIX != null) {
+            shader.MODEL_VIEW_MATRIX.set(modelView.mul(transform, MODEL_MATRIX));
+            shader.MODEL_VIEW_MATRIX.upload();
+
+            if (IrisCompat.isLoaded()) {
+                SableIrisCompat.refreshModelMatrices(shader);
+            }
+        }
+
+        // TODO: sorting (matches upstream)
+        final Uniform chunkOffsetUniform = shader.CHUNK_OFFSET;
+
+        for (final ChunkRenderDispatcher.RenderChunk renderSection : this.allRenderSections) {
+            if (renderSection.getCompiledChunk().isEmpty(layer)) {
+                continue;
+            }
+
+            if (chunkOffsetUniform != null) {
+                final BlockPos pos = renderSection.getOrigin();
+                final Vector3d fogOffsetRot = renderRot.transformInverse(fogOffset, new Vector3d());
+                chunkOffsetUniform.set((float) (pos.getX() - this.origin.x() + fogOffsetRot.x), (float) (pos.getY() - this.origin.y() + fogOffsetRot.y), (float) (pos.getZ() - this.origin.z() + fogOffsetRot.z));
+                chunkOffsetUniform.upload();
+            }
+
+            final VertexBuffer buffer = renderSection.getBuffer(layer);
+            buffer.bind();
+            buffer.draw();
+        }
+
+        if (chunkOffsetUniform != null) {
+            chunkOffsetUniform.set(0f, 0f, 0f);
+        }
+    }
+
+    @Override
+    public void close() {
+        for (final ChunkRenderDispatcher.RenderChunk section : this.allRenderSections) {
+            section.releaseBuffers();
+            ((RenderSectionAccessor) section).sable$updateGlobalBlockEntities(Set.of());
+            ((RenderSectionExtension) section).sable$setCompiled(ChunkRenderDispatcher.CompiledChunk.UNCOMPILED);
+        }
+        this.allRenderSections.clear();
+        this.renderSections = null;
+        this.relightRedirty.clear();
+    }
+
+    public ChunkRenderDispatcher.RenderChunk getRenderSection(final SectionPos sectionPos) {
+        if (this.renderSections == null) {
+            return null;
+        }
+
+        final int index = this.getIndex(sectionPos.getX(), sectionPos.getY(), sectionPos.getZ());
+
+        if (index < 0 || index >= this.renderSections.length) {
+            return null;
+        }
+
+        return this.renderSections[index];
+    }
+}

@@ -1,0 +1,80 @@
+package dev.simulated_team.simulated.content.item_attributes;
+
+import com.simibubi.create.content.logistics.item.filter.attribute.ItemAttribute;
+import com.simibubi.create.content.logistics.item.filter.attribute.ItemAttributeType;
+import dev.ryanhcode.sable.mixinterface.block_properties.BlockStateExtension;
+import dev.ryanhcode.sable.physics.config.block_properties.PhysicsBlockPropertyTypes;
+import dev.simulated_team.simulated.index.SimItemAttributeTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.List;
+
+// 1.20.1: Create 6.x/1.20.1 ItemAttribute uses save/load(CompoundTag) instead of MapCodec/StreamCodec -> record becomes mutable class
+public class BlockMassItemAttribute implements ItemAttribute {
+	private double mass;
+
+	public BlockMassItemAttribute(final double mass) {
+		this.mass = mass;
+	}
+
+	public double mass() {
+		return this.mass;
+	}
+
+	@Override
+	public boolean appliesTo(final ItemStack stack, final Level world) {
+		if(stack.getItem() instanceof final BlockItem item) {
+			final BlockStateExtension extension = (BlockStateExtension) item.getBlock().defaultBlockState();
+			return extension.sable$getProperty(PhysicsBlockPropertyTypes.MASS.get()) == this.mass();
+		}
+		return false;
+	}
+
+	@Override
+	public ItemAttributeType getType() {
+		return SimItemAttributeTypes.BLOCK_MASS.get();
+	}
+
+	// 1.20.1: NBT save/load replaces codec()/streamCodec()
+	@Override
+	public void save(final CompoundTag tag) {
+		tag.putDouble("value", this.mass);
+	}
+
+	@Override
+	public void load(final CompoundTag tag) {
+		this.mass = tag.getDouble("value");
+	}
+
+	@Override
+	public String getTranslationKey() {
+		return "block_mass";
+	}
+
+	@Override
+	public Object[] getTranslationParameters() {
+		return new Object[]{ this.mass() };
+	}
+
+	public static class Type implements ItemAttributeType {
+
+		@Override
+		public @NotNull ItemAttribute createAttribute() {
+			return new BlockMassItemAttribute(1.0);
+		}
+
+		@Override
+		public List<ItemAttribute> getAllAttributes(final ItemStack stack, final Level level) {
+			if(stack.getItem() instanceof final BlockItem item) {
+				final BlockStateExtension extension = (BlockStateExtension) item.getBlock().defaultBlockState();
+				final double mass = extension.sable$getProperty(PhysicsBlockPropertyTypes.MASS.get());
+				return List.of(new BlockMassItemAttribute(mass));
+			}
+			return List.of();
+		}
+	}
+}

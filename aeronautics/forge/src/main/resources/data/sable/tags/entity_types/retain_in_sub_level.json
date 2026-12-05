@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "simulated:honey_glue",
+    "simulated:launched_plunger",
+    "simulated:contraption_diagram",
+    "aeronautics:propeller_bearing_contraption",
+    "aeronautics:gust",
+    "offroad:borehead_contraption_entity",
+    {
+      "id": "offroad:borehead_contraption_entity",
+      "required": false
+    }
+  ]
+}

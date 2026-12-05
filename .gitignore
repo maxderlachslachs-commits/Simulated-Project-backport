@@ -1,0 +1,9 @@
+build/
+.gradle/
+run/
+out/
+bin/
+.idea/
+*.log
+*.hprof
+.DS_Store

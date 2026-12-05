@@ -1,0 +1,26 @@
+package dev.simulated_team.simulated.neoforge.mixin.diagram;
+
+import dev.engine_room.flywheel.impl.visualization.VisualManagerImpl;
+import dev.engine_room.flywheel.impl.visualization.storage.Storage;
+import dev.ryanhcode.sable.forge.mixinhelper.compatibility.flywheel.SubLevelEmbedding;
+import dev.ryanhcode.sable.forge.mixinterface.compatibility.flywheel.BlockEntityStorageExtension;
+import dev.ryanhcode.sable.sublevel.ClientSubLevel;
+import dev.simulated_team.simulated.mixin_interface.diagram.VisualManagerExtension;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+
+// 1.20.1: ported verbatim from
+// Aeronautics/simulated/neoforge/src/main/java/dev/simulated_team/simulated/neoforge/mixin/diagram/VisualManagerImplMixin.java
+// Only two things differ: sable's loader package is "forge" instead of "neoforge", and remap = false
+// because flywheel's classes are not Minecraft-mapped (identical to sable-forge's own
+// compatibility.flywheel.VisualManagerImplMixin, which shadows the same class' "storage" field).
+@Mixin(value = VisualManagerImpl.class, remap = false)
+public abstract class VisualManagerImplMixin<T, S extends Storage<T>> implements VisualManagerExtension {
+
+    @Shadow public abstract S getStorage();
+
+    @Override
+    public SubLevelEmbedding sable$getBEEmbeddingInfo(final ClientSubLevel subLevel) {
+        return ((BlockEntityStorageExtension) this.getStorage()).sable$getEmbeddingInfo(subLevel);
+    }
+}

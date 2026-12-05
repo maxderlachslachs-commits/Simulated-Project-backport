@@ -1,0 +1,665 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:wool",
+    "#minecraft:wooden_slabs",
+    "#minecraft:wooden_stairs",
+    "#minecraft:fences",
+    "#minecraft:fence_gates",
+    "#minecraft:trapdoors",
+    "#minecraft:doors",
+    "#minecraft:wool_carpets",
+    "#minecraft:leaves",
+    "#minecraft:saplings",
+    "#minecraft:candles",
+    {
+      "id": "#c:ladders",
+      "required": false
+    },
+    "minecraft:ladder",
+    "minecraft:iron_bars",
+    "minecraft:cocoa",
+    "minecraft:lily_pad",
+    "minecraft:big_dripleaf",
+    "minecraft:turtle_egg",
+    "minecraft:moss_carpet",
+    "minecraft:snow",
+    "minecraft:bamboo",
+    "minecraft:sea_pickle",
+    "minecraft:chain",
+    "minecraft:lightning_rod",
+    "minecraft:flower_pot",
+    "minecraft:end_rod",
+    "minecraft:lantern",
+    "minecraft:soul_lantern",
+    "#sable:diode",
+    {
+      "id": "create:clipboard",
+      "required": false
+    },
+    {
+      "id": "create:redstone_link",
+      "required": false
+    },
+    {
+      "id": "create:andesite_ladder",
+      "required": false
+    },
+    {
+      "id": "create:copper_ladder",
+      "required": false
+    },
+    {
+      "id": "create:brass_ladder",
+      "required": false
+    },
+    {
+      "id": "create:andesite_bars",
+      "required": false
+    },
+    {
+      "id": "create:copper_bars",
+      "required": false
+    },
+    {
+      "id": "create:brass_bars",
+      "required": false
+    },
+    {
+      "id": "create:copycat_step",
+      "required": false
+    },
+    {
+      "id": "create:copycat_panel",
+      "required": false
+    },
+    {
+      "id": "#create:table_cloths",
+      "required": false
+    },
+    {
+      "id": "#create:windmill_sails",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:cutting_board",
+      "required": false
+    },
+    {
+      "id": "#farmersdelight:straw_blocks",
+      "required": false
+    },
+    {
+      "id": "decorative_blocks:lattice",
+      "required": false
+    },
+    {
+      "id": "decorative_blocks:bar_panel",
+      "required": false
+    },
+    {
+      "id": "#decorative_blocks:seats",
+      "required": false
+    },
+    {
+      "id": "#decorative_blocks:supports",
+      "required": false
+    },
+    {
+      "id": "#decorative_blocks:palisades",
+      "required": false
+    },
+    {
+      "id": "nomansland:tap",
+      "required": false
+    },
+    {
+      "id": "nomansland:spike_trap",
+      "required": false
+    },
+    {
+      "id": "nomansland:warding_effigy",
+      "required": false
+    },
+    {
+      "id": "quark:gold_bars",
+      "required": false
+    },
+    {
+      "id": "quark:feeding_trough",
+      "required": false
+    },
+    {
+      "id": "quark:iron_rod",
+      "required": false
+    },
+    {
+      "id": "quark:grate",
+      "required": false
+    },
+    {
+      "id": "quark:paper_wall",
+      "required": false
+    },
+    {
+      "id": "quark:paper_wall_big",
+      "required": false
+    },
+    {
+      "id": "quark:paper_wall_sakura",
+      "required": false
+    },
+    {
+      "id": "quark:paper_lantern",
+      "required": false
+    },
+    {
+      "id": "quark:paper_lantern_sakura",
+      "required": false
+    },
+    {
+      "id": "#quark:wooden_vertical_slabs",
+      "required": false
+    },
+    {
+      "id": "#quark:posts",
+      "required": false
+    },
+    {
+      "id": "#quark:hedges",
+      "required": false
+    },
+    {
+      "id": "supplementaries:stick",
+      "required": false
+    },
+    {
+      "id": "supplementaries:blaze_rod",
+      "required": false
+    },
+    {
+      "id": "supplementaries:gold_bars",
+      "required": false
+    },
+    {
+      "id": "supplementaries:gold_gate",
+      "required": false
+    },
+    {
+      "id": "supplementaries:iron_gate",
+      "required": false
+    },
+    {
+      "id": "supplementaries:wicker_fence",
+      "required": false
+    },
+    {
+      "id": "supplementaries:goblet",
+      "required": false
+    },
+    {
+      "id": "supplementaries:hourglass",
+      "required": false
+    },
+    {
+      "id": "supplementaries:jar",
+      "required": false
+    },
+    {
+      "id": "supplementaries:flower_box",
+      "required": false
+    },
+    {
+      "id": "supplementaries:doormat",
+      "required": false
+    },
+    {
+      "id": "supplementaries:wind_vane",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bamboo_spikes",
+      "required": false
+    },
+    {
+      "id": "#supplementaries:flags",
+      "required": false
+    },
+    {
+      "id": "#supplementaries:awnings",
+      "required": false
+    },
+    {
+      "id": "#supplementaries:globes",
+      "required": false
+    },
+    {
+      "id": "architects_palette:entwine_bars",
+      "required": false
+    },
+    {
+      "id": "architects_palette:sunmetal_bars",
+      "required": false
+    },
+    {
+      "id": "architects_palette:nether_brass_lantern",
+      "required": false
+    },
+    {
+      "id": "architects_palette:nether_brass_chain",
+      "required": false
+    },
+    {
+      "id": "architects_palette:hazard_sign",
+      "required": false
+    },
+    {
+      "id": "architects_palette:redstone_cage_lantern",
+      "required": false
+    },
+    {
+      "id": "architects_palette:glowstone_cage_lantern",
+      "required": false
+    },
+    {
+      "id": "architects_palette:algal_cage_lantern",
+      "required": false
+    },
+    {
+      "id": "#architects_palette:nubs",
+      "required": false
+    },
+    {
+      "id": "#storagedrawers:half_drawers",
+      "required": false
+    },
+    {
+      "id": "#another_furniture:seats",
+      "required": false
+    },
+    {
+      "id": "#another_furniture:shelves",
+      "required": false
+    },
+    {
+      "id": "#another_furniture:tables",
+      "required": false
+    },
+    {
+      "id": "#another_furniture:shutters",
+      "required": false
+    },
+    {
+      "id": "#another_furniture:flower_boxes",
+      "required": false
+    },
+    {
+      "id": "#another_furniture:curtains",
+      "required": false
+    },
+    {
+      "id": "#another_furniture:lamps",
+      "required": false
+    },
+    {
+      "id": "#forge:glass_panes",
+      "required": false
+    },
+    {
+      "id": "#forge:fence_gates",
+      "required": false
+    },
+    {
+      "id": "#minecraft:climbable",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_beam",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_board",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_byte",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_byte_panel",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_door",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_fence",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_fence_gate",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_flat_pane",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_folding_door",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_half_layer",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_half_panel",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_heavy_weighted_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_iron_door",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_iron_trapdoor",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_ladder",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_layer",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_light_weighted_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_pane",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_shaft",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_sliding_door",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_stone_button",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_stone_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_trapdoor",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_vertical_half_layer",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_wall",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_wooden_button",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_wooden_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "createdeco:blue_andesite_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:blue_brass_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:blue_copper_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:blue_industrial_iron_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:blue_iron_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:blue_zinc_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:green_andesite_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:green_brass_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:green_copper_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:green_industrial_iron_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:green_iron_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:green_zinc_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:red_andesite_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:red_brass_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:red_copper_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:red_industrial_iron_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:red_iron_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:red_zinc_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:yellow_andesite_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:yellow_brass_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:yellow_copper_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:yellow_industrial_iron_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:yellow_iron_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:yellow_zinc_lamp",
+      "required": false
+    },
+    {
+      "id": "createdeco:andesite_catwalk",
+      "required": false
+    },
+    {
+      "id": "createdeco:brass_catwalk",
+      "required": false
+    },
+    {
+      "id": "createdeco:copper_catwalk",
+      "required": false
+    },
+    {
+      "id": "createdeco:industrial_iron_catwalk",
+      "required": false
+    },
+    {
+      "id": "createdeco:iron_catwalk",
+      "required": false
+    },
+    {
+      "id": "createdeco:zinc_catwalk",
+      "required": false
+    },
+    {
+      "id": "createdeco:industrial_iron_ladder",
+      "required": false
+    },
+    {
+      "id": "createdeco:iron_ladder",
+      "required": false
+    },
+    {
+      "id": "createdeco:zinc_ladder",
+      "required": false
+    },
+    {
+      "id": "createdeco:black_placard",
+      "required": false
+    },
+    {
+      "id": "createdeco:blue_placard",
+      "required": false
+    },
+    {
+      "id": "createdeco:brown_placard",
+      "required": false
+    },
+    {
+      "id": "createdeco:cyan_placard",
+      "required": false
+    },
+    {
+      "id": "createdeco:gray_placard",
+      "required": false
+    },
+    {
+      "id": "createdeco:green_placard",
+      "required": false
+    },
+    {
+      "id": "createdeco:light_blue_placard",
+      "required": false
+    },
+    {
+      "id": "createdeco:light_gray_placard",
+      "required": false
+    },
+    {
+      "id": "createdeco:lime_placard",
+      "required": false
+    },
+    {
+      "id": "createdeco:magenta_placard",
+      "required": false
+    },
+    {
+      "id": "createdeco:orange_placard",
+      "required": false
+    },
+    {
+      "id": "createdeco:pink_placard",
+      "required": false
+    },
+    {
+      "id": "createdeco:purple_placard",
+      "required": false
+    },
+    {
+      "id": "createdeco:red_placard",
+      "required": false
+    },
+    {
+      "id": "createdeco:yellow_placard",
+      "required": false
+    },
+    {
+      "id": "createdeco:andesite_catwalk_railing",
+      "required": false
+    },
+    {
+      "id": "createdeco:brass_catwalk_railing",
+      "required": false
+    },
+    {
+      "id": "createdeco:copper_catwalk_railing",
+      "required": false
+    },
+    {
+      "id": "createdeco:industrial_iron_catwalk_railing",
+      "required": false
+    },
+    {
+      "id": "createdeco:iron_catwalk_railing",
+      "required": false
+    },
+    {
+      "id": "createdeco:zinc_catwalk_railing",
+      "required": false
+    },
+    {
+      "id": "createdeco:andesite_support_wedge",
+      "required": false
+    },
+    {
+      "id": "createdeco:brass_support_wedge",
+      "required": false
+    },
+    {
+      "id": "createdeco:copper_support_wedge",
+      "required": false
+    },
+    {
+      "id": "createdeco:industrial_iron_support_wedge",
+      "required": false
+    },
+    {
+      "id": "createdeco:iron_support_wedge",
+      "required": false
+    },
+    {
+      "id": "createdeco:zinc_support_wedge",
+      "required": false
+    }
+  ]
+}

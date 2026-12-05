@@ -1,0 +1,20 @@
+pluginManagement {
+    repositories {
+        maven { url "https://maven.fabricmc.net/" }
+        maven { url "https://maven.architectury.dev/" }
+        maven { url "https://maven.minecraftforge.net/" }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
+}
+
+// Forge-only backport workspace for the Aeronautics stack (simulated -> aeronautics -> offroad).
+// Single forge module by design: the sources are Create/Catnip/Ponder/Flywheel-heavy, and those SRG
+// Forge jars can only be remapped-to-named inside a forge-platform Loom module — a "common" module
+// could not compile against them, so the upstream common/neoforge split is merged here.
+rootProject.name = 'aeronautics'
+include('forge')
